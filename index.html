@@ -1,131 +1,94 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-<meta name="google-site-verification" content="H9WSj9k6duqAd4RWUCzOG4rYyDXA1YlBCiyaFk8vfO0" />
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-site-verification" content="H9WSj9k6duqAd4RWUCzOG4rYyDXA1YlBCiyaFk8vfO0">
 <title>Seyam AI</title>
 <style>
-body {
-  margin: 0;
-  background: #101525;
-  color: white;
-  font-family: Arial;
-}
-header {
-  background: #19233d;
-  padding: 20px;
-  text-align: center;
-  color: #63b3ff;
-}
-#chat {
-  padding: 15px;
-  height: 65vh;
-  overflow-y: auto;
-}
-.message {
-  background: #243451;
-  padding: 12px;
-  margin: 10px 0;
-  border-radius: 12px;
-}
-.user {
-  background: #164d76;
-  text-align: right;
-}
-.input-area {
-  position: fixed;
-  bottom: 0;
-  display: flex;
-  width: 100%;
-  background: #19233d;
-  padding: 10px;
-  box-sizing: border-box;
-  gap: 8px;
-}
-input {
-  flex: 1;
-  min-width: 0;
-  padding: 12px;
-  border-radius: 10px;
-  border: none;
-}
-button {
-  background: #1688e8;
-  color: white;
-  border: none;
-  padding: 12px;
-  border-radius: 10px;
-}
+*{box-sizing:border-box}
+body{margin:0;background:#0d111b;color:#fff;font-family:Arial,sans-serif}
+.app{display:flex;height:100dvh}
+.sidebar{width:250px;background:#151b29;padding:18px;display:flex;flex-direction:column}
+.logo{font-size:23px;font-weight:bold;margin-bottom:25px}
+.new{padding:13px;border:1px solid #38445a;border-radius:12px;color:white;background:#202a3d;font-size:15px;text-align:left}
+.side-title{color:#8995aa;margin:25px 5px 12px;font-size:13px}
+.history{color:#c5cede;padding:10px 5px;font-size:14px}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{padding:17px 22px;border-bottom:1px solid #252e40;font-weight:bold}
+.chat{flex:1;overflow:auto;padding:25px 16px}
+.welcome{max-width:700px;margin:12vh auto 0;text-align:center}
+.welcome h1{font-size:30px}
+.welcome p{color:#aab5c8}
+.messages{max-width:760px;margin:auto}
+.msg{padding:14px 17px;border-radius:17px;margin:15px 0;line-height:1.6;white-space:pre-wrap}
+.user{background:#263a5b;margin-left:auto;max-width:85%;width:fit-content}
+.bot{background:#192337;max-width:90%;width:fit-content}
+.bottom{padding:15px 16px 22px}
+.inputbox{max-width:760px;margin:auto;display:flex;gap:10px;background:#202a3b;border:1px solid #39465b;border-radius:17px;padding:9px}
+input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:white;font-size:16px;padding:9px}
+.send{border:0;background:#3978d5;color:white;border-radius:12px;padding:10px 16px;font-size:17px}
+.note{text-align:center;color:#8995aa;font-size:11px;margin-top:10px}
+@media(max-width:650px){.sidebar{display:none}.welcome{margin-top:15vh}.welcome h1{font-size:25px}}
 </style>
 </head>
 <body>
-<header>
-<h2>🤖 Seyam AI 🇧🇩</h2>
-<p>আপনার বাংলা AI সহকারী</p>
-</header>
-<div id="chat">
-<div class="message">
-আসসালামু আলাইকুম! আমি Seyam AI।
-আপনাকে কীভাবে সাহায্য করতে পারি?
+<div class="app">
+<aside class="sidebar">
+<div class="logo">✦ Seyam AI</div>
+<button class="new" onclick="newChat()">＋ New Chat</button>
+<div class="side-title">Recent</div>
+<div class="history">✦ নতুন কথোপকথন</div>
+</aside>
+<main class="main">
+<div class="top">✦ Seyam AI</div>
+<div class="chat" id="chat">
+<div class="welcome" id="welcome">
+<h1>স্বাগতম Seyam AI-তে 👋</h1>
+<p>আজ তোমাকে কীভাবে সাহায্য করতে পারি?</p>
 </div>
+<div class="messages" id="messages"></div>
 </div>
-<div class="input-area">
-<input id="msg" placeholder="প্রশ্ন লিখুন...">
-<button onclick="sendMessage()">Send</button>
+<div class="bottom">
+<div class="inputbox">
+<input id="question" placeholder="এখানে প্রশ্ন লিখুন..." onkeydown="if(event.key==='Enter')sendMessage()">
+<button class="send" onclick="sendMessage()">➤</button>
+</div>
+<div class="note">Seyam AI ভুল উত্তর দিতে পারে। গুরুত্বপূর্ণ তথ্য যাচাই করে নাও।</div>
+</div>
+</main>
 </div>
 <script>
-function sendMessage() {
-  let input = document.getElementById("msg");
-  let chat = document.getElementById("chat");
-  let message = input.value.trim();
-  if (!message) return;
-
-  let user = document.createElement("div");
-  user.textContent = message;
-  chat.appendChild(user);
-
-  let bot = document.createElement("div");
-  bot.className = "message";
-  bot.textContent = getAnswer(message);
-  chat.appendChild(bot);
-
-  input.value = "";
-  chat.scrollTop = chat.scrollHeight;
+function sendMessage(){
+const input=document.getElementById('question');
+const q=input.value.trim();
+if(!q)return;
+document.getElementById('welcome').style.display='none';
+const area=document.getElementById('messages');
+const user=document.createElement('div');
+user.className='msg user';
+user.textContent=q;
+area.appendChild(user);
+const bot=document.createElement('div');
+bot.className='msg bot';
+bot.textContent=getAnswer(q);
+area.appendChild(bot);
+input.value='';
+document.getElementById('chat').scrollTop=document.getElementById('chat').scrollHeight;
 }
-function getAnswer(question) {
-  let q = question.toLowerCase();
-
-  if (q.includes("নাম")) {
-    return "আমার নাম Seyam AI 🇧🇩";
-  }
-
-  if (q.includes("কেমন")) {
-    return "আমি ভালো আছি! তুমি কেমন আছো?";
-  }
-
-  if (q.includes("বাংলাদেশ")) {
-    return "বাংলাদেশ আমাদের প্রিয় মাতৃভূমি। 🇧🇩";
-  }
-
-  if (q.includes("তুমি কে")) {
-    return "আমি Seyam AI, তোমার বাংলা সহকারী।";
-  }
-
-  if (q.includes("বানিয়েছে")) {
-    return "আমাকে Seyam তৈরি করেছে! 🇧🇩";
-  }
-
-  if (q.includes("আয়তন")) {
-    return "বাংলাদেশের আয়তন প্রায় ১,৪৭,৫৭০ বর্গকিলোমিটার।";
-  }
-
-  return "তোমার প্রশ্নটি বুঝতে চেষ্টা করছি।";
+function getAnswer(q){
+const s=q.toLowerCase();
+if(s.includes('তোমার নাম')||s.includes('তুমি কে'))return 'আমি Seyam AI, তোমার সহায়ক চ্যাটবট।';
+if(s.includes('কেমন আছ'))return 'আমি ভালো আছি! তোমার কীভাবে সাহায্য করতে পারি?';
+if(s.includes('বাংলাদেশ'))return 'বাংলাদেশ দক্ষিণ এশিয়ার একটি সুন্দর দেশ।';
+if(s.includes('হ্যালো')||s.includes('হাই'))return 'হ্যালো! Seyam AI-তে স্বাগতম। কী জানতে চাও?';
+return 'তোমার প্রশ্নটি বুঝতে চেষ্টা করছি। এই ডেমো সংস্করণে আমার উত্তর সীমিত।';
+}
+function newChat(){
+document.getElementById('messages').innerHTML='';
+document.getElementById('welcome').style.display='block';
+document.getElementById('question').value='';
 }
 </script>
-  
-
-
 </body>
 </html>
