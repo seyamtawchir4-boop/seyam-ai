@@ -78,6 +78,8 @@ font-size:18px;cursor:pointer;padding:5px
 </main>
 </div>
 <script>
+let conversationHistory = [];
+
 async function sendMessage(){
   const input = document.getElementById('question');
   const q = input.value.trim();
@@ -105,14 +107,21 @@ async function sendMessage(){
       {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({message: q})
+        body: JSON.stringify({message: q, history: conversationHistory.slice(-10)})
       }
     );
 
     const data = await response.json();
     if (!response.ok) throw new Error(data.error);
-    bot.textContent = data.reply || 'উত্তর পাওয়া যায়নি।';
-    addSpeakButton(bot, bot.textContent);
+    const answer = data.reply || 'উত্তর পাওয়া যায়নি।';
+    bot.textContent = answer;
+    addSpeakButton(bot, answer);
+
+    conversationHistory.push(
+      {role: 'user', content: q},
+      {role: 'assistant', content: answer}
+    );
+    conversationHistory = conversationHistory.slice(-10);
   } catch (error) {
     bot.textContent = 'AI সার্ভারে সংযোগ সমস্যা হয়েছে।';
     console.error(error);
@@ -197,6 +206,7 @@ function speakAnswer(text){
 
 
 function newChat(){
+  conversationHistory = [];
   document.getElementById('messages').innerHTML = '';
   document.getElementById('welcome').style.display = 'block';
   document.getElementById('question').value = '';
