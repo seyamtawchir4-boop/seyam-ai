@@ -1,23 +1,29 @@
-function getAnswer(question) {
-  question = question.toLowerCase();
+const API_URL = "https://seyam-ai-server.seyamtawchir4.workers.dev/api/chat";
 
-  if (question.includes("নাম")) {
-    return "আমার নাম Seyam AI 🇧🇩";
+async function getAnswer(question) {
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: question
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "AI সার্ভারে সমস্যা");
+    }
+
+    return data.reply || "উত্তর পাওয়া যায়নি।";
+
+  } catch (error) {
+    console.error("Seyam AI Error:", error);
+    return "দুঃখিত! AI সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না।";
   }
-
-  if (question.includes("কেমন")) {
-    return "আমি ভালো আছি! তুমি কেমন আছো?";
-  }
-
-  if (question.includes("তুমি কে")) {
-    return "আমি Seyam AI, তোমার বাংলা সহকারী।";
-  }
-
-  if (question.includes("বাংলাদেশ")) {
-    return "বাংলাদেশ আমাদের প্রিয় মাতৃভূমি। 🇧🇩";
-  }
-
-  return "তোমার প্রশ্নটি বুঝতে চেষ্টা করছি। আরও সহজ করে জিজ্ঞেস করো!";
 }
 
 console.log("Seyam AI চালু!");
