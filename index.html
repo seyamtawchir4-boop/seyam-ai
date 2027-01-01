@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="bn"><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="firebase-config.js"></script>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -52,7 +53,14 @@ font-size:18px;cursor:pointer;padding:5px
 @media(max-width:650px){.sidebar{display:none}.welcome{margin-top:15vh}.welcome h1{font-size:25px}}
 </style>
 </head>
-<body>
+<body><div id="loginScreen" style="display:none;text-align:center;padding:80px 20px;font-family:Arial">
+  <h1>✦ Seyam AI</h1>
+  <p>চালিয়ে যেতে Google অ্যাকাউন্ট দিয়ে প্রবেশ করুন</p>
+  <button onclick="googleLogin()" style="padding:14px 25px;background:#111;color:white;border:0;border-radius:10px;font-size:16px">
+    Google দিয়ে Login
+  </button>
+  <p id="loginError"></p>
+</div>
 <div class="app">
 <aside class="sidebar">
 <div class="logo">✦ Seyam AI</div>
@@ -84,7 +92,31 @@ font-size:18px;cursor:pointer;padding:5px
 </div>
 </main>
 </div>
-<script>
+<script>const app = firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+
+async function googleLogin(){
+  const provider = new firebase.auth.GoogleAuthProvider();
+  try {
+    await auth.signInWithPopup(provider);
+  } catch(error) {
+    document.getElementById('loginError').textContent =
+      'Login সমস্যা: ' + error.message;
+  }
+}
+
+auth.onAuthStateChanged(user => {
+  const login = document.getElementById('loginScreen');
+  const chat = document.querySelector('.app');
+
+  if(user){
+    login.style.display = 'none';
+    chat.style.display = 'flex';
+  } else {
+    login.style.display = 'block';
+    chat.style.display = 'none';
+  }
+});
 let conversationHistory = [];
 
 async function sendMessage(){
@@ -113,7 +145,10 @@ async function sendMessage(){
       'https://seyam-ai-server.seyamtawchir4.workers.dev/api/chat',
       {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${await auth.currentUser.getIdToken()}`
+        },
         body: JSON.stringify({message: q, history: conversationHistory.slice(-10)})
       }
     );
