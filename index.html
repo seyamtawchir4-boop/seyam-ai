@@ -50,26 +50,31 @@ border:0;background:transparent;color:#555;
 font-size:18px;cursor:pointer;padding:5px
 }
 .note{text-align:center;color:#777777;font-size:11px;margin-top:10px}
-@media(max-width:650px){.sidebar{display:none}.welcome{margin-top:15vh}.welcome h1{font-size:25px}}
+@media(max-width:650px){.sidebar{display:flex;width:145px;min-width:145px;padding:12px 8px}.sidebar .logo{font-size:17px}.sidebar .new{font-size:13px;padding:10px 6px}.side-title,.history{font-size:12px}.main{min-width:0}.welcome{margin-top:15vh}.welcome h1{font-size:25px}}
+
+.auth-overlay{display:none;position:fixed;inset:0;background:#0009;z-index:999;align-items:center;justify-content:center;padding:20px}
+.auth-card{background:white;width:100%;max-width:430px;border-radius:16px;padding:30px 24px;text-align:center;position:relative;color:#111}
+.auth-close{position:absolute;right:18px;top:12px;border:0;background:none;font-size:27px;cursor:pointer}
+.auth-card h1{font-size:30px;margin:35px 0 15px}
+.auth-card p{color:#666;line-height:1.5}
+.google-btn{width:100%;padding:15px;background:white;border:1px solid #ddd;border-radius:10px;font-size:16px;font-weight:bold;margin-top:25px;cursor:pointer}
+.google-btn img{width:22px;vertical-align:middle;margin-right:12px}
+@media(max-width:500px){.auth-card{padding:25px 20px}.auth-card h1{font-size:27px}}
+
 </style>
 </head>
-<body><div id="loginScreen" style="display:block;text-align:center;padding:80px 20px;font-family:Arial">
-  <h1>✦ Seyam AI</h1>
-  <p>চালিয়ে যেতে Google অ্যাকাউন্ট দিয়ে প্রবেশ করুন</p>
-  <button onclick="googleLogin()" style="padding:14px 25px;background:#111;color:white;border:0;border-radius:10px;font-size:16px">
-    Google দিয়ে Login
-  </button>
-  <p id="loginError"></p>
-</div>
+<body>
 <div class="app">
 <aside class="sidebar">
 <div class="logo">✦ Seyam AI</div>
 <button class="new" onclick="newChat()">＋ New Chat</button>
 <div class="side-title">Recent</div>
-<div class="history">✦ নতুন কথোপকথন</div>
+<div class="side-title">History</div>
+<div id="historyList"></div>
+<button class="new" onclick="openSettings()">⚙ Settings</button>
 </aside>
 <main class="main">
-<div class="top">✦ Seyam AI</div>
+<div class="top" style="display:flex;align-items:center;justify-content:space-between;"><span>✦ Seyam AI</span><div><button id="authButton" onclick="handleAuthButton()" style="background:#111;color:white;border:0;border-radius:25px;padding:12px 22px;font-size:16px;cursor:pointer;">Sign in</button><span id="loginError" style="color:red;font-size:12px;"></span></div></div>
 <div class="chat" id="chat">
 <div class="welcome" id="welcome">
 <h1>স্বাগতম Seyam AI-তে 👋</h1>
@@ -92,6 +97,40 @@ font-size:18px;cursor:pointer;padding:5px
 </div>
 </main>
 </div>
+
+
+<div class="auth-overlay" id="settingsModal" onclick="if(event.target===this)closeSettings()">
+  <div class="auth-card">
+    <button class="auth-close" onclick="closeSettings()">×</button>
+    <h1>Settings</h1>
+    <p>Customize your Seyam AI experience.</p>
+    <label for="themeChoice">Theme</label>
+    <select id="themeChoice" onchange="changeTheme(this.value)">
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>
+    <p>Language</p>
+    <select id="languageChoice" onchange="localStorage.setItem('seyamLanguage',this.value)">
+      <option value="bn">বাংলা</option>
+      <option value="en">English</option>
+    </select>
+    <button class="google-btn" onclick="closeSettings()">Done</button>
+  </div>
+</div>
+
+<div class="auth-overlay" id="authModal" onclick="if(event.target===this)closeAuthModal()">
+  <div class="auth-card">
+    <button class="auth-close" onclick="closeAuthModal()">×</button>
+    <h1>Log in or sign up</h1>
+    <p>Continue with your Google account to use Seyam AI.</p>
+    <button class="google-btn" onclick="googleLogin()">
+      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg">
+      Continue with Google
+    </button>
+    <p id="loginError"></p>
+  </div>
+</div>
+
 <script>const app = firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 
@@ -99,23 +138,28 @@ async function googleLogin(){
   const provider = new firebase.auth.GoogleAuthProvider();
   try {
     await auth.signInWithPopup(provider);
+    closeAuthModal();
   } catch(error) {
     document.getElementById('loginError').textContent =
       'Login সমস্যা: ' + error.message;
   }
 }
 
-auth.onAuthStateChanged(user => {
-  const login = document.getElementById('loginScreen');
-  const chat = document.querySelector('.app');
-
-  if(user){
-    login.style.display = 'none';
-    chat.style.display = 'flex';
+function handleAuthButton(){
+  if(auth.currentUser){
+    auth.signOut();
   } else {
-    login.style.display = 'block';
-    chat.style.display = 'none';
+    document.getElementById('authModal').style.display = 'flex';
   }
+}
+
+function closeAuthModal(){
+  document.getElementById('authModal').style.display = 'none';
+}
+
+auth.onAuthStateChanged(user => {
+  document.getElementById('authButton').textContent =
+    user ? 'Sign out' : 'Sign in';
 });
 let conversationHistory = [];
 
@@ -247,12 +291,74 @@ function speakAnswer(text){
 }
 
 
+let chatHistory = JSON.parse(localStorage.getItem('seyamChatHistory') || '[]');
+
+function saveChatHistory(){
+  if (!conversationHistory.length) return;
+  const title = conversationHistory.find(x => x.role === 'user')?.content || 'নতুন কথোপকথন';
+  const item = {
+    title: title.slice(0, 35),
+    messages: conversationHistory,
+    time: Date.now()
+  };
+  chatHistory.unshift(item);
+  chatHistory = chatHistory.slice(0, 30);
+  localStorage.setItem('seyamChatHistory', JSON.stringify(chatHistory));
+  renderChatHistory();
+
+
+
+}
+
+function renderChatHistory(){
+  const area = document.getElementById('historyList');
+  if (!area) return;
+  area.innerHTML = '';
+  chatHistory.forEach((item, index) => {
+    const button = document.createElement('button');
+    button.className = 'history';
+    button.textContent = '✦ ' + item.title;
+    button.onclick = () => {
+      conversationHistory = [...item.messages];
+      document.getElementById('messages').innerHTML = '';
+      conversationHistory.forEach(msg => {
+        const div = document.createElement('div');
+        div.className = msg.role === 'user' ? 'user' : 'bot';
+        div.textContent = msg.content;
+        document.getElementById('messages').appendChild(div);
+      });
+      document.getElementById('welcome').style.display = 'none';
+    };
+    area.appendChild(button);
+  });
+}
+
+function closeSettings(){
+  document.getElementById('settingsModal').style.display = 'none';
+}
+
+function openSettings(){
+  document.getElementById('settingsModal').style.display = 'flex';
+}
+
+function changeTheme(theme){
+  document.body.style.background = theme === 'dark' ? '#212121' : '#ffffff';
+  document.body.style.color = theme === 'dark' ? '#ffffff' : '#111111';
+  localStorage.setItem('seyamTheme', theme);
+}
+
 function newChat(){
+  saveChatHistory();
   conversationHistory = [];
   document.getElementById('messages').innerHTML = '';
   document.getElementById('welcome').style.display = 'block';
   document.getElementById('question').value = '';
 }
+
+renderChatHistory();
+const savedTheme = localStorage.getItem('seyamTheme') || 'light';
+document.getElementById('themeChoice').value = savedTheme;
+changeTheme(savedTheme);
 </script>
 </body>
 </html>
