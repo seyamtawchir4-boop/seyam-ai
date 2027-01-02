@@ -323,41 +323,54 @@ function speakAnswer(text){
 let chatHistory = JSON.parse(localStorage.getItem('seyamChatHistory') || '[]');
 
 function saveChatHistory(){
-  if (!conversationHistory.length) return;
+  if (!conversationHistory.some(x => x.role === 'user')) return;
+
   const title = conversationHistory.find(x => x.role === 'user')?.content || 'নতুন কথোপকথন';
   const item = {
     title: title.slice(0, 35),
-    messages: conversationHistory,
+    messages: [...conversationHistory],
     time: Date.now()
   };
+
   chatHistory.unshift(item);
   chatHistory = chatHistory.slice(0, 30);
   localStorage.setItem('seyamChatHistory', JSON.stringify(chatHistory));
   renderChatHistory();
-
-
-
 }
 
 function renderChatHistory(){
   const area = document.getElementById('historyList');
   if (!area) return;
+
   area.innerHTML = '';
+
+  if (!chatHistory.length) {
+    area.textContent = 'এখনো কোনো ইতিহাস নেই';
+    return;
+  }
+
   chatHistory.forEach((item, index) => {
     const button = document.createElement('button');
+    button.type = 'button';
     button.className = 'history';
     button.textContent = '✦ ' + item.title;
+
     button.onclick = () => {
       conversationHistory = [...item.messages];
-      document.getElementById('messages').innerHTML = '';
+      const messages = document.getElementById('messages');
+      messages.innerHTML = '';
+
       conversationHistory.forEach(msg => {
         const div = document.createElement('div');
         div.className = msg.role === 'user' ? 'user' : 'bot';
         div.textContent = msg.content;
-        document.getElementById('messages').appendChild(div);
+        messages.appendChild(div);
       });
+
       document.getElementById('welcome').style.display = 'none';
+      closeSidebar();
     };
+
     area.appendChild(button);
   });
 }
@@ -393,6 +406,8 @@ function newChat(){
   document.getElementById('messages').innerHTML = '';
   document.getElementById('welcome').style.display = 'block';
   document.getElementById('question').value = '';
+  closeSidebar();
+  renderChatHistory();
 }
 
 renderChatHistory();
