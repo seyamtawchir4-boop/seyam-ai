@@ -93,13 +93,27 @@ font-size:18px;cursor:pointer;padding:5px
 .google-btn img{width:22px;vertical-align:middle;margin-right:12px}
 @media(max-width:500px){.auth-card{padding:25px 20px}.auth-card h1{font-size:27px}}
 
+
+/* Seyam AI ChatGPT-style sidebar */
+.new-chat-button{
+  background:#2563eb;
+  color:#fff;
+  border-color:#2563eb;
+  cursor:pointer;
+  transition:background .2s ease;
+}
+.new-chat-button:hover{
+  background:#1d4ed8;
+  border-color:#1d4ed8;
+}
+
 </style>
 </head>
 <body>
 <div class="app">
 <aside class="sidebar">
 <div class="logo">✦ Seyam AI</div>
-<button class="new" onclick="newChat()">＋ New Chat</button>
+<button class="new new-chat-button" onclick="newChat()">＋ New Chat</button>
 <div class="side-title">Recent chats</div>
 <div id="historyList" class="history-list"></div>
 <button class="new" onclick="openSettings()">⚙ Settings</button>
