@@ -159,7 +159,7 @@ auth.getRedirectResult()
   .catch(error => {
     document.getElementById('loginError').textContent =
       'Login সমস্যা: ' + error.message;
-    document.getElementById('authModal').style.display = 'flex';
+    console.error('Firebase redirect error:', error);
   });
 
 async function googleLogin(){
