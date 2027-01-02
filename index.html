@@ -107,6 +107,28 @@ font-size:18px;cursor:pointer;padding:5px
   border-color:#1d4ed8;
 }
 
+
+.sidebar-search{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  background:#fff;
+  border:1px solid #e5e7eb;
+  border-radius:10px;
+  padding:3px 10px;
+  margin-top:12px;
+}
+.sidebar-search span{font-size:23px;color:#777}
+.sidebar-search input{
+  width:100%;
+  min-width:0;
+  border:0;
+  outline:0;
+  background:transparent;
+  font-size:14px;
+  padding:9px 0;
+}
+
 </style>
 </head>
 <body>
@@ -114,6 +136,10 @@ font-size:18px;cursor:pointer;padding:5px
 <aside class="sidebar">
 <div class="logo">✦ Seyam AI</div>
 <button class="new new-chat-button" onclick="newChat()">＋ New Chat</button>
+<div class="sidebar-search">
+  <span>⌕</span>
+  <input id="historySearch" type="search" placeholder="Search chats..." oninput="renderChatHistory()">
+</div>
 <div class="side-title">Recent chats</div>
 <div id="historyList" class="history-list"></div>
 <button class="new" onclick="openSettings()">⚙ Settings</button>
@@ -410,7 +436,21 @@ function renderChatHistory(){
 
   chatHistory.sort((a, b) => b.time - a.time);
 
-  chatHistory.forEach(item => {
+  const searchInput = document.getElementById('historySearch');
+  const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+  const filteredHistory = chatHistory.filter(item =>
+    String(item.title || '').toLowerCase().includes(query)
+  );
+
+  if (!filteredHistory.length) {
+    const empty = document.createElement('div');
+    empty.className = 'history-empty';
+    empty.textContent = query ? 'কোনো চ্যাট পাওয়া যায়নি' : 'এখনো কোনো ইতিহাস নেই';
+    area.appendChild(empty);
+    return;
+  }
+
+  filteredHistory.forEach(item => {
     const row = document.createElement('div');
     row.className = 'history-row';
 
