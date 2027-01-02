@@ -237,6 +237,7 @@ async function sendMessage(){
       {role: 'assistant', content: answer}
     );
     conversationHistory = conversationHistory.slice(-10);
+    saveChatHistory();
   } catch (error) {
     bot.textContent = 'AI সার্ভারে সংযোগ সমস্যা হয়েছে।';
     console.error(error);
