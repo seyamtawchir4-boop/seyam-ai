@@ -28,7 +28,16 @@ body{margin:0;background:#fff;color:#202123;font-family:Arial,sans-serif}
 .logo{font-size:23px;font-weight:bold;margin-bottom:25px}
 .new{padding:13px;border:1px solid #e5e5e5;border-radius:12px;color:#202123;background:#ffffff;font-size:15px;text-align:left}
 .side-title{color:#777777;margin:25px 5px 12px;font-size:13px}
-.history{color:#444444;padding:10px 5px;font-size:14px}
+
+.history-list{flex:1;overflow-y:auto;min-height:0;margin-top:8px}
+.history-row{display:flex;align-items:center;gap:4px;margin:3px 0;border-radius:9px;padding:2px 4px}
+.history-row:hover{background:#eaeaec}
+.history-open{flex:1;min-width:0;text-align:left;border:0;background:transparent;color:#333;padding:10px 5px;font-size:13px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.history-date{display:block;color:#999;font-size:10px;margin-top:3px}
+.history-menu{border:0;background:transparent;color:#777;border-radius:7px;padding:7px;cursor:pointer;font-size:18px}
+.history-menu:hover{background:#ddd}
+.history-empty{color:#999;font-size:12px;padding:12px 5px}
+
 .main{flex:1;display:flex;flex-direction:column;min-width:0}
 .top{padding:17px 22px;border-bottom:1px solid #252e40;font-weight:bold}
 .chat{flex:1;overflow:auto;padding:25px 16px}
@@ -88,9 +97,8 @@ font-size:18px;cursor:pointer;padding:5px
 <aside class="sidebar">
 <div class="logo">✦ Seyam AI</div>
 <button class="new" onclick="newChat()">＋ New Chat</button>
-<div class="side-title">Recent</div>
-<div class="side-title">History</div>
-<div id="historyList"></div>
+<div class="side-title">Recent chats</div>
+<div id="historyList" class="history-list"></div>
 <button class="new" onclick="openSettings()">⚙ Settings</button>
 </aside><div class="drawer-overlay" id="drawerOverlay" onclick="closeSidebar()"></div><main class="main">
 <div class="top" style="display:flex;align-items:center;justify-content:space-between;"><div style="display:flex;align-items:center;gap:10px;"><button class="menu-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button><span>✦ Seyam AI</span></div><div><button id="authButton" onclick="handleAuthButton()" style="background:#111;color:white;border:0;border-radius:25px;padding:12px 22px;font-size:16px;cursor:pointer;">Sign in</button></div></div>
@@ -324,19 +332,46 @@ function speakAnswer(text){
 }
 
 
+
 let chatHistory = JSON.parse(localStorage.getItem('seyamChatHistory') || '[]');
+let activeChatId = null;
+
+chatHistory = chatHistory.map((item, index) => ({
+  ...item,
+  id: item.id || ('old-' + index + '-' + (item.time || Date.now()))
+}));
 
 function saveChatHistory(){
   if (!conversationHistory.some(x => x.role === 'user')) return;
 
-  const title = conversationHistory.find(x => x.role === 'user')?.content || 'নতুন কথোপকথন';
-  const item = {
-    title: title.slice(0, 35),
-    messages: [...conversationHistory],
-    time: Date.now()
-  };
+  const firstMessage = conversationHistory.find(x => x.role === 'user');
+  const title = (firstMessage?.content || 'নতুন কথোপকথন').slice(0, 35);
 
-  chatHistory.unshift(item);
+  if (activeChatId) {
+    const index = chatHistory.findIndex(x => x.id === activeChatId);
+    if (index !== -1) {
+      chatHistory[index] = {
+        ...chatHistory[index],
+        title,
+        messages: [...conversationHistory],
+        time: Date.now()
+      };
+    } else {
+      activeChatId = null;
+    }
+  }
+
+  if (!activeChatId) {
+    activeChatId = 'chat-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+    chatHistory.unshift({
+      id: activeChatId,
+      title,
+      messages: [...conversationHistory],
+      time: Date.now()
+    });
+  }
+
+  chatHistory.sort((a, b) => b.time - a.time);
   chatHistory = chatHistory.slice(0, 30);
   localStorage.setItem('seyamChatHistory', JSON.stringify(chatHistory));
   renderChatHistory();
@@ -349,18 +384,36 @@ function renderChatHistory(){
   area.innerHTML = '';
 
   if (!chatHistory.length) {
-    area.textContent = 'এখনো কোনো ইতিহাস নেই';
+    const empty = document.createElement('div');
+    empty.className = 'history-empty';
+    empty.textContent = 'এখনো কোনো ইতিহাস নেই';
+    area.appendChild(empty);
     return;
   }
 
-  chatHistory.forEach((item, index) => {
+  chatHistory.sort((a, b) => b.time - a.time);
+
+  chatHistory.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'history-row';
+
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'history';
+    button.className = 'history-open';
     button.textContent = '✦ ' + item.title;
 
+    const date = document.createElement('span');
+    date.className = 'history-date';
+    date.textContent = item.time
+      ? new Date(item.time).toLocaleDateString('bn-BD')
+      : '';
+
+    button.appendChild(date);
+
     button.onclick = () => {
+      activeChatId = item.id;
       conversationHistory = [...item.messages];
+
       const messages = document.getElementById('messages');
       messages.innerHTML = '';
 
@@ -375,7 +428,36 @@ function renderChatHistory(){
       closeSidebar();
     };
 
-    area.appendChild(button);
+    const menu = document.createElement('button');
+    menu.type = 'button';
+    menu.className = 'history-menu';
+    menu.textContent = '⋯';
+    menu.title = 'চ্যাট মেনু';
+
+    menu.onclick = (event) => {
+      event.stopPropagation();
+      const choice = prompt('১ = নাম পরিবর্তন\\n২ = চ্যাট মুছুন');
+
+      if (choice === '1') {
+        const name = prompt('নতুন নাম লিখুন:', item.title);
+        if (name && name.trim()) {
+          item.title = name.trim().slice(0, 35);
+        }
+      } else if (choice === '2') {
+        if (!confirm('এই চ্যাটটি মুছে ফেলবেন?')) return;
+        chatHistory = chatHistory.filter(x => x.id !== item.id);
+        if (activeChatId === item.id) activeChatId = null;
+      } else {
+        return;
+      }
+
+      localStorage.setItem('seyamChatHistory', JSON.stringify(chatHistory));
+      renderChatHistory();
+    };
+
+    row.appendChild(button);
+    row.appendChild(menu);
+    area.appendChild(row);
   });
 }
 
@@ -406,6 +488,7 @@ function changeTheme(theme){
 
 function newChat(){
   saveChatHistory();
+  activeChatId = null;
   conversationHistory = [];
   document.getElementById('messages').innerHTML = '';
   document.getElementById('welcome').style.display = 'block';
