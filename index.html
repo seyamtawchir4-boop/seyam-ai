@@ -173,6 +173,7 @@ async function googleLogin(){
 }
 
 function handleAuthButton(){
+  closeSettings();
   if(auth.currentUser){
     auth.signOut();
   } else {
@@ -374,6 +375,7 @@ function closeSettings(){
 }
 
 function openSettings(){
+  closeAuthModal();
   document.getElementById('settingsModal').style.display = 'flex';
 }
 
