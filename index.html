@@ -166,10 +166,13 @@ auth.getRedirectResult()
 async function googleLogin(){
   const provider = new firebase.auth.GoogleAuthProvider();
   try {
-    await auth.signInWithRedirect(provider);
+    document.getElementById('loginError').textContent = '';
+    const result = await auth.signInWithPopup(provider);
+    if (result.user) closeAuthModal();
   } catch(error) {
     document.getElementById('loginError').textContent =
-      'Login সমস্যা: ' + error.message;
+      'Login সমস্যা: ' + error.code + ' - ' + error.message;
+    console.error('Google login error:', error);
   }
 }
 
