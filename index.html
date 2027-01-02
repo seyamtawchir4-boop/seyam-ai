@@ -129,6 +129,39 @@ font-size:18px;cursor:pointer;padding:5px
   padding:9px 0;
 }
 
+
+.sidebar-footer{
+  margin-top:auto;
+  padding-top:12px;
+  border-top:1px solid #e5e7eb;
+}
+.sidebar-action{
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:11px 10px;
+  border:0;
+  border-radius:10px;
+  background:transparent;
+  color:#303030;
+  font-size:14px;
+  text-align:left;
+  cursor:pointer;
+}
+.sidebar-action:hover{background:#eaeaec}
+.account-avatar{
+  width:30px;
+  height:30px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:50%;
+  background:#2563eb;
+  color:white;
+  font-weight:bold;
+}
+
 </style>
 </head>
 <body>
@@ -142,7 +175,13 @@ font-size:18px;cursor:pointer;padding:5px
 </div>
 <div class="side-title">Recent chats</div>
 <div id="historyList" class="history-list"></div>
-<button class="new" onclick="openSettings()">⚙ Settings</button>
+<div class="sidebar-footer">
+  <button class="sidebar-action" onclick="openSettings()">⚙ <span>Settings</span></button>
+  <button class="sidebar-action account-action" onclick="handleAuthButton()">
+    <span class="account-avatar">S</span>
+    <span id="sidebarAccountText">Sign in</span>
+  </button>
+</div>
 </aside><div class="drawer-overlay" id="drawerOverlay" onclick="closeSidebar()"></div><main class="main">
 <div class="top" style="display:flex;align-items:center;justify-content:space-between;"><div style="display:flex;align-items:center;gap:10px;"><button class="menu-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button><span>✦ Seyam AI</span></div><div><button id="authButton" onclick="handleAuthButton()" style="background:#111;color:white;border:0;border-radius:25px;padding:12px 22px;font-size:16px;cursor:pointer;">Sign in</button></div></div>
 <div class="chat" id="chat">
@@ -243,6 +282,9 @@ function closeAuthModal(){
 auth.onAuthStateChanged(user => {
   document.getElementById('authButton').textContent =
     user ? 'Sign out' : 'Sign in';
+  const sidebarAccount = document.getElementById('sidebarAccountText');
+  if (sidebarAccount) sidebarAccount.textContent =
+    user ? (user.displayName || user.email || 'Account') : 'Sign in';
 });
 let conversationHistory = [];
 
